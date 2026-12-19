@@ -1,0 +1,198 @@
+name: Real machine
+# Run by hand before a release (gh workflow run real-machine.yml --ref <branch>), not on every push:
+# GitHub's runners are slow enough that the browser suites time out now and then, and every
+# push mailed the owner a failure (12 Nov 2026). The secret scan still runs on every push.
+on: [workflow_dispatch]
+permissions:
+  contents: read
+# Runners never send usage data to controller.plus; the usage proof uses its own local receiver.
+env:
+  CONTROLLER_PLUS_USAGE: '0'
+# bash with pipefail: a failing command piped into tee fails its step (the default shell let the
+# studio suite's failures through as a green step).
+defaults:
+  run:
+    shell: bash
+concurrency:
+  group: real-machine-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            target: linux-x64
+          - runner: ubuntu-24.04-arm
+            target: linux-arm64
+    runs-on: ${{ matrix.runner }}
+    env:
+      CONTROLLER_PLUS_TEST_TARGET: ${{ matrix.target }}
+      CONTROLLER_PLUS_TEST_PORT_BASE: '48900'
+      CHROME_PATH: /usr/bin/google-chrome
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # When this runner's DNS cannot resolve Ubuntu's package archive (as on 11 November 2026), the
+      # job asks public resolvers instead; nothing changes while the runner's own DNS works.
+      - name: Package archive reachable
+        run: |
+          names="archive.ubuntu.com $(sed -n 's#^[a-z+]*://\([^/]*\).*#\1#p' /etc/apt/apt-mirrors.txt 2>/dev/null | sort -u | tr '\n' ' ')"
+          missing=''; for name in $names; do getent hosts "$name" >/dev/null || missing="$missing $name"; done
+          if [ -z "$missing" ]; then exit 0; fi
+          echo "::warning::This runner's DNS cannot resolve$missing; this job uses public resolvers"
+          sudo rm -f /etc/resolv.conf
+          printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\n' | sudo tee /etc/resolv.conf
+          echo "CONTROLLER_PLUS_DOCKER_DNS=--dns 1.1.1.1 --dns 8.8.8.8" >> "$GITHUB_ENV"
+          for name in $names; do getent hosts "$name" || echo "$name still does not resolve"; done
+      - name: Compiler and desktop input tools
+        run: |
+          python -m pip install --target "$RUNNER_TEMP/zig" ziglang==0.14.1
+          echo "$RUNNER_TEMP/zig/ziglang" >> "$GITHUB_PATH"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth xdotool x11-utils libx11-dev openbox pulseaudio pulseaudio-utils
+      - name: Official headless Chrome for ARM64
+        if: matrix.target == 'linux-arm64'
+        run: |
+          chrome_deb="$RUNNER_TEMP/google-chrome-stable_arm64.deb"
+          curl --fail --location --retry 3 --output "$chrome_deb" 'https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-chrome-stable_157.0.8103.50-1_arm64.deb'
+          printf '%s  %s\n' 'a634e416235cd094981d6c370d020f26ef751d521e2cef5758c220c3f94171a6' "$chrome_deb" | sha256sum --check
+          sudo apt-get install -y --no-install-recommends "$chrome_deb"
+          google-chrome --version
+      - name: Dependencies
+        run: npm ci
+      - name: Build from source
+        run: |
+          mkdir -p build/real-machine
+          python scripts/build.py --target ${{ matrix.target }} --channel direct --official > build/real-machine/build.log 2>&1
+      - name: Attest and archive the complete download
+        run: python scripts/attest-package.py --target ${{ matrix.target }}
+      - name: Start the packaged app on older systems
+        run: |
+          for image in ubuntu:20.04 ubuntu:22.04 debian:12; do
+            echo "== $image" | tee -a build/real-machine/older-systems.log
+            docker run --rm -e CONTROLLER_PLUS_REMOTE=0 -e CONTROLLER_PLUS_STATE_DIR=/tmp/state -v "$PWD/dist/${{ matrix.target }}:/app:ro" "$image" /app/controller-plus --self-test | tee build/real-machine/older-system.json
+            cat build/real-machine/older-system.json >> build/real-machine/older-systems.log
+            grep -q '"bundledTools":true' build/real-machine/older-system.json
+          done
+      - name: Grant the runner scoped uinput access
+        run: |
+          exec > >(tee build/real-machine/uinput-setup.log) 2>&1
+          uname -r
+          sudo modprobe uinput
+          printf 'KERNEL=="uinput", SUBSYSTEM=="misc", GROUP="%s", MODE="0660"\nSUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="Controller+*", GROUP="%s", MODE="0660"\n' "$(id -gn)" "$(id -gn)" | sudo tee /etc/udev/rules.d/70-controller-plus-ci.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=uinput
+          sudo chgrp "$(id -gn)" /dev/uinput
+          sudo chmod 0660 /dev/uinput
+          ls -l /dev/uinput
+      - name: Sound server for the deck's volume and microphone keys
+        run: |
+          pulseaudio --start --exit-idle-time=-1 || true
+          pactl info | tee build/real-machine/pulseaudio.log || true
+      - name: Read real input from the packaged app
+        run: |
+          cc -O2 -Wall tests/native/observer.c -lX11 -o build/native-observer
+          xvfb-run -a node tests/native/real-machine.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.target }}-real-input
+          path: build/real-machine/
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.target }}-download
+          path: dist/
+          retention-days: 7
+  desktop-shortcuts:
+    # What the Everyday deck's Linux Home keys meet on Ubuntu's and Debian's default desktop (GNOME):
+    # the default key bindings, read from each release's own schemas and Ubuntu's overrides.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      # When this runner's DNS cannot resolve Ubuntu's package archive (as on 11 November 2026), the
+      # job asks public resolvers instead; nothing changes while the runner's own DNS works.
+      - name: Package archive reachable
+        run: |
+          names="archive.ubuntu.com $(sed -n 's#^[a-z+]*://\([^/]*\).*#\1#p' /etc/apt/apt-mirrors.txt 2>/dev/null | sort -u | tr '\n' ' ')"
+          missing=''; for name in $names; do getent hosts "$name" >/dev/null || missing="$missing $name"; done
+          if [ -z "$missing" ]; then exit 0; fi
+          echo "::warning::This runner's DNS cannot resolve$missing; this job uses public resolvers"
+          sudo rm -f /etc/resolv.conf
+          printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\n' | sudo tee /etc/resolv.conf
+          echo "CONTROLLER_PLUS_DOCKER_DNS=--dns 1.1.1.1 --dns 8.8.8.8" >> "$GITHUB_ENV"
+          for name in $names; do getent hosts "$name" || echo "$name still does not resolve"; done
+      - name: Default GNOME bindings per release
+        run: |
+          mkdir -p build/shortcuts
+          # Each release must answer: a container that cannot reach its package archive tries again,
+          # and a release that never answers fails the job instead of leaving a gap in the evidence.
+          for image in ubuntu:20.04 ubuntu:22.04 ubuntu:24.04 debian:12; do
+            line=''
+            for try in 1 2 3; do
+              line=$(docker run --rm ${CONTROLLER_PLUS_DOCKER_DNS:-} -v "$PWD/tests/native:/t:ro" "$image" sh /t/desktop-shortcut-defaults.sh || true)
+              [ -n "$line" ] && break
+              echo "$image gave no answer (try $try); its package archive may be unreachable"; sleep 20
+            done
+            [ -n "$line" ] || { echo "::error::$image gave no key bindings"; exit 1; }
+            printf '%s\n' "$line" | tee -a build/shortcuts/defaults.jsonl
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-desktop-shortcuts
+          path: build/shortcuts/
+          retention-days: 7
+  studio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CHROME_PATH: /usr/bin/google-chrome
+      CONTROLLER_PLUS_TEST_PORT_BASE: '48900'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Dependencies
+        run: |
+          mkdir -p build/studio
+          npm ci
+      - name: Full Node suite
+        run: npm test 2>&1 | tee build/studio/node-tests.log
+      - name: Studio check
+        if: always()
+        run: node scripts/check-studio.mjs --out build/studio/studio 2>&1 | tee build/studio/check-studio.log
+      - name: First minute check
+        if: always()
+        run: node scripts/check-first-minute.mjs --out build/studio/first-minute 2>&1 | tee build/studio/check-first-minute.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-studio
+          path: |
+            build/studio/*.log
+            build/studio/**/results.json
+            build/studio/**/failure.*
+          retention-days: 7
