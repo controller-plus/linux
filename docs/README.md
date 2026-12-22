@@ -1,5 +1,9 @@
 # Controller+ for Linux
 
+Scan a game’s QR for its own controls. To play an installed game through the desktop companion, scan the code on your Linux computer.
+
+![Game QR for the controls a game requests, desktop QR for a virtual gamepad or mapped keys](images/two-paths.png)
+
 [Back to the main page](../README.md)
 
 1. [Build and run a personal copy](build.md)

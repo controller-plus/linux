@@ -2,11 +2,19 @@
 
 # Controller+ for Linux
 
-Use your phone as a Linux gamepad through `uinput`. You can also map buttons to keyboard shortcuts, move the pointer or set up a button deck.
+Use your phone as a Linux gamepad. Set up `uinput` once, then scan the code on your computer and pick a gamepad or keyboard profile.
 
 **[Download for Linux](https://controller.plus/downloads)** · [Phone controller](https://controller.plus/) · [Build your own](#build-your-own) · [Documentation](docs/README.md)
 
 [Source-available under PolyForm Noncommercial 1.0.0](LICENSE.md). You can build and modify the app for personal, noncommercial use.
+
+## See what each button sends
+
+Choose **WASD and mouse** for a keyboard game. The left stick moves your character, the right stick aims and the triggers click. Choose **Gamepad** for analog stick movement.
+
+![The WASD and mouse profile with a keyboard or mouse action beside each control](docs/images/studio-keys.png)
+
+The QR in this picture opens the [downloads page](https://controller.plus/downloads). Scan the one in your own desktop app to connect.
 
 ## Connect and play
 
@@ -19,6 +27,15 @@ Linux needs write access to `/dev/uinput` for virtual gamepads, game keys and mo
 | **Pick a profile** | Choose a virtual gamepad or game keys. Test the input in the desktop app. Live text entry requires X11 or XWayland, and app-following decks need X11. |
 
 A phone browser can join without installing the mobile app. For desktop typing, a trackpad or a button deck, use the native phone app and approve the controls on the computer.
+
+## After the game
+
+Use the phone app and approve desktop control on your computer. [See the setup screens](docs/reference.md).
+
+| **A button deck for shortcuts** | **A trackpad for the sofa** |
+| --- | --- |
+| ![Media keys on a phone, including play, volume and mute](docs/images/deck-phone.webp) | ![Phone trackpad with separate click, right click, Escape and Enter keys](docs/images/trackpad-phone.webp) |
+| Group the controls you use together on one page. | Move the pointer, click or press Enter from your seat. |
 
 ## Build your own
 
