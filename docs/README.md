@@ -12,6 +12,8 @@ Scan a game’s QR for its own controls. To play an installed game through the d
 
 ## By topic
 
+- [App language and phone keyboard layouts](reference.md#app-language-and-keyboard-layout)
+
 - [Keyboard, gamepad and mouse profiles](reference.md#profiles-gamepad-buttons-keys-and-the-mouse)
 - [Input helper source](../src/input_helper.c)
 - [Build checks](reference.md#real-machine-checks)

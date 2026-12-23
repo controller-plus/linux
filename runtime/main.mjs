@@ -20,6 +20,7 @@ import { createJoinCode } from "./join-code.mjs";
 import { nodePeerConnection } from "./sdk/adapters/node-peer.mjs";
 import { findOjd, createOjdGamepads } from "./ojd.mjs";
 import { XBOX_DRIVER_ASSET, XBOX_DRIVER_FILE } from "./windows-driver.mjs";
+import { openLanguagePreference, preferredSystemLanguage, nativeMessages } from "./ui-language.mjs";
 import { openPhoneSettings } from "./phone-settings.mjs";
 import { createJoinAttention } from "./web/join-queue.mjs";
 async function main() {
@@ -197,6 +198,7 @@ async function main() {
     visitor: () => downloadVisitor(),
     ...usageTestTiming(),
   });
+  const languagePreference = await openLanguagePreference(stateDirectory(), { system: preferredSystemLanguage() });
   const service = createCompanion({
     usage,
     onJoinRequests: createJoinAttention(line => { if (process.argv.includes("--json")) process.stdout.write(line); }),
@@ -213,6 +215,7 @@ async function main() {
     presets: await openPresets(stateDirectory()),
     profiles: await openProfiles(stateDirectory()),
     // New phones wait in the studio until the owner lets them in (a setting there turns it off).
+    languagePreference,
     phoneSettings: await openPhoneSettings(stateDirectory()),
     decks: await openDecks(stateDirectory()),
     deckDirectory: stateDirectory(),
