@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.21.2 (2026-12-24)
+
+- In the controller picture, the labels beside the buttons stay in place when the page changes. Before, they jumped for a moment.
+
 ## 1.21.1 (2026-12-23)
 
 - An app opened from a deck key stays open and the key answers at once. Before, the app could close after five seconds, and that phone's next keys had to wait.
