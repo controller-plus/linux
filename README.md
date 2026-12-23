@@ -14,7 +14,7 @@ Choose **WASD and mouse** for a keyboard game. The left stick moves your charact
 
 ![The WASD and mouse profile with a keyboard or mouse action beside each control](docs/images/studio-keys.png)
 
-The QR in this picture opens the [downloads page](https://controller.plus/downloads). Scan the one in your own desktop app to connect.
+The QR codes in these pictures open the [downloads page](https://controller.plus/downloads). Scan the one in your own desktop app to connect.
 
 ## Connect and play
 
@@ -27,6 +27,12 @@ Linux needs write access to `/dev/uinput` for virtual gamepads, game keys and mo
 | **Pick a profile** | Choose a virtual gamepad or game keys. Test the input in the desktop app. Live text entry requires X11 or XWayland, and app-following decks need X11. |
 
 A phone browser can join without installing the mobile app. For desktop typing, a trackpad or a button deck, use the native phone app and approve the controls on the computer.
+
+## Choose its look from the computer
+
+Click a look and the phone changes with it. The first seven are free. Camo, Metal, Mixes and the rest come with Pro on the phone, and a phone without Pro tries each one for a few seconds.
+
+![Mira’s iPhone in Cube Camo, chosen from the Mixes shelf under its picture](docs/images/studio-looks.png)
 
 ## After the game
 
