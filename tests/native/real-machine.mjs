@@ -83,6 +83,11 @@ async function controls(a,phase){
  let start=observed.length;a.input([0]);await until(()=>keyHeld(observed.slice(start),windows?32:57),'mapped Space press');a.input();await until(()=>keyEvent(observed.slice(start),windows?32:57,false),'mapped Space release');pass(phase+': phone Keys and mouse presses and releases Space');
  await a.action({action:'controller',playerId:a.id,kind:'trackpad'});await pause(150);start=observed.length;a.event('trackpad-touch',{fingers:1});a.event('pointer',{dx:37,dy:19});
  await until(()=>observed.slice(start).some(f=>windows?f.type==='pointer':f.type==='evdev'&&f.eventType===2&&f.code===0&&f.value===37),'trackpad pointer movement');a.event('trackpad-touch',{fingers:0});pass(phase+': phone trackpad moves native pointer');
+ // 21 steps of 8 finger points, down and to the right: 4.2 notches, 40 points each. The page follows the finger.
+ start=observed.length;a.event('trackpad-touch',{fingers:2});for(let i=0;i<21;i++){a.event('scroll',{dx:8*1.7/3,dy:8*1.7/3});await pause(8);}a.event('trackpad-touch',{fingers:0});
+ const turned=sideways=>observed.slice(start).reduce((sum,f)=>sum+(windows?f.type==='wheel'&&f.horizontal===sideways?f.delta/120:0:f.type==='evdev'&&f.eventType===2&&f.code===(sideways?6:8)?f.value:0),0);
+ const swiped=()=>Math.abs(turned(false)-4)<=.25&&Math.abs(turned(true)+4)<=.25;
+ await until(swiped,'a swipe turns the wheel by its length');await pause(300);assert(swiped(),'the wheel turned '+turned(false)+' up and '+turned(true)+' sideways');pass(phase+': a two-finger swipe scrolls by its length, up and sideways');
  await a.action({action:'controller',playerId:a.id,kind:'keyboard'});await until(()=>a.frames.some(f=>f.type==='view'&&f.view?.surface?.id==='desktop/keyboard'),'keyboard surface');await focus();start=observed.length;
  a.event('keyboard-input',{deleteBefore:0,text:'real'});a.event('keyboard-input',{deleteBefore:0,text:' phone'});
  await until(()=>observed.slice(start).some(f=>f.type==='text'&&f.value==='real phone'),'two queued live typing edits arrive');pass(phase+': two queued live typing edits reach focused OS window');

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.21.1 (2026-12-23)
+
+- An app opened from a deck key stays open and the key answers at once. Before, the app could close after five seconds, and that phone's next keys had to wait.
+- The trackpad follows slow fingers, and two fingers scroll as far as they travel. Before, slow movements were lost and one swipe could run through a whole page.
+- With Hamachi, Radmin VPN or ZeroTier installed, the QR code names your Wi-Fi or Ethernet network. Phones then connect directly, so decks, the trackpad and the keyboard work.
+- **Open an app** lists Flatpak and snap apps, such as Discord on a Steam Deck and Firefox on Ubuntu. **Add my Steam games** also finds the games of a Steam that came as a snap.
+- The code people can type on a phone is back as soon as the computer or Steam Deck wakes.
+
 ## 1.21.0 (2026-12-23)
 
 The computer now shows every look a phone can wear, with new Camo, Metal and Mixes shelves. Pick Blue Camo, Solid Gold, Gunmetal, Cube Camo or 17 other new looks there and the phone changes with it. Before, a phone in one of these looks appeared in gray.
