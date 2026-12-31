@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.23.0 (2026-12-31)
+
+- **One question instead of five commands.** Linux lets a program create a gamepad only with permission. The first time you open Controller+, the system asks once for your password, and your phone works as a gamepad right away. No terminal, no new group, no signing out. With Steam on the computer there is usually no question at all, because Steam has set the same permission.
+- The permission belongs to the person who is signed in at the computer and covers this one device only.
+- **Calm on small PCs.** While a phone was asking to join, a pulsing light behind the question kept a whole processor busy. It now uses next to nothing, and the question has a clear yellow edge.
+
 ## 1.22.6 (2026-12-31)
 
 - **The page answers a click at once.** Going from Controller to Trackpad, Keyboard or Button deck and back could take a second or two on a busy computer. Every picture is now drawn once and kept, so the page follows your click.

@@ -2,7 +2,7 @@
 
 # Controller+ for Linux
 
-Use your phone as a Linux gamepad. Set up `uinput` once, then scan the code on your computer and pick a gamepad or keyboard profile.
+Use your phone as a Linux gamepad. Scan the code on your computer and pick a gamepad or keyboard profile.
 
 **[Download for Linux](https://controller.plus/downloads)** · [Phone controller](https://controller.plus/) · [Build your own](#build-your-own) · [Documentation](docs/README.md)
 
@@ -18,11 +18,11 @@ The QR codes in these pictures open the [downloads page](https://controller.plus
 
 ## Connect and play
 
-Linux needs write access to `/dev/uinput` for virtual gamepads, game keys and mouse input. Set this up once before connecting. Run Controller+ as your normal user.
+Run Controller+ as your normal user. The first time, the system asks once for your password, so that phones can act as gamepads, keys and a mouse.
 
 | Step | How it works |
 | --- | --- |
-| **Allow virtual input** | Follow the [group and udev instructions](docs/reference.md#real-machine-checks). Sign out and back in after group changes. |
+| **Answer one question** | Type your password when the system asks. That gives you `/dev/uinput`, the device behind virtual gamepads, for good. No question appears where you have it already, for example through Steam. [What it changes, and how to do it by hand](docs/reference.md#access-to-the-input-device) |
 | **Connect a phone** | Open Controller+ on Linux. Scan the QR with your phone and approve it in the desktop app when asked. |
 | **Pick a profile** | Choose a virtual gamepad or game keys. Test the input in the desktop app. Live text entry requires X11 or XWayland, and app-following decks need X11. |
 

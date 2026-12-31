@@ -123,7 +123,16 @@ On Linux, a private `/bin/sh` helper waits for the core to exit, renames the por
 
 The real machine workflow (`.github/workflows/real-machine.yml` in this repository) builds with `scripts/build.py`, starts the packaged app headlessly and connects an encrypted fixture phone. It records native input and helper probe replies under the run’s artifacts. The Steam build channel keeps automatic update requests off during the check; it uses the same input runtime and helper. The deck check presses every key of the starter decks (the Everyday deck’s Home, Browser and Files pages, and the Steam deck’s Library and Big Picture) in an X11 session under openbox and again without X11, with a PulseAudio null sink for the sound keys and a recording `xdg-open` in place of the file manager and Steam. In the X11 session a real Chrome window, the only visible browser this workflow opens, shows the Browser page following it. Real input tests refuse to run outside GitHub Actions. They are intended only for disposable hosted runners.
 
-Linux needs write access to `/dev/uinput` for gamepads, keys and mouse. On your own machine, give that one device to a dedicated group that only your user joins; do not make it world-writable, add yourself to the broad `input` group or run Controller+ with `sudo`. Set it up once, then sign out and in so the new group takes effect:
+## Access to the input device
+
+Linux needs write access to `/dev/uinput` for gamepads, keys and mouse. Controller+ looks for it when it starts. If your account does not have it, the system asks once for your password (`pkexec`), and `controller-plus --setup` writes two files as the administrator:
+
+- `/etc/udev/rules.d/70-controller-plus.rules` gives this one device to the person who is signed in at the computer: `KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"`. Steam's own device rules contain the same.
+- `/etc/modules-load.d/controller-plus.conf` loads the `uinput` module at every start of the computer.
+
+It works right away, without signing out. The network service itself never runs as the administrator. After a no, Controller+ does not ask again. To be asked once more, delete `uinput-asked` in `~/.config/controller-plus`. To undo the setup, delete the two files and restart the computer.
+
+On a system without `pkexec` or `systemd-logind`, do it by hand with a group that only your user joins, then sign out and in. Do not make the device world-writable, add yourself to the broad `input` group or run Controller+ with `sudo`:
 
 ```sh
 echo uinput | sudo tee /etc/modules-load.d/controller-plus.conf
@@ -136,7 +145,7 @@ sudo udevadm trigger --name-match=uinput
 ls -l /dev/uinput   # crw-rw---- root controllerplus
 ```
 
-The first line loads the module at every boot. A container or VM needs the host's `/dev/uinput` passed in; most containers have none.
+A container or VM needs the host's `/dev/uinput` passed in; most containers have none.
 
 Keep the app running as your own user. Live text requires an X11 session. The download includes `xdotool` and its client libraries. On Wayland without XWayland, text is reported as unavailable. Relative pointer and wheel input use the OS input stack; macOS scroll phases and click-count metadata do not apply.
 

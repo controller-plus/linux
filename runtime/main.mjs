@@ -20,10 +20,13 @@ import { createJoinCode } from "./join-code.mjs";
 import { nodePeerConnection } from "./sdk/adapters/node-peer.mjs";
 import { findOjd, createOjdGamepads } from "./ojd.mjs";
 import { XBOX_DRIVER_ASSET, XBOX_DRIVER_FILE } from "./windows-driver.mjs";
+import { setUpLinux, askForLinuxSetup } from "./linux-setup.mjs";
 import { openLanguagePreference, preferredSystemLanguage, nativeMessages } from "./ui-language.mjs";
 import { openPhoneSettings } from "./phone-settings.mjs";
 import { createJoinAttention } from "./web/join-queue.mjs";
 async function main() {
+  // The system runs this as its administrator, after the one question below (linux-setup.mjs).
+  if (process.platform === "linux" && process.argv.includes("--setup")) { process.exitCode = await setUpLinux(); return; }
   const isSea = sea.isSea(),
     runtimeRoot = isSea ? null : path.dirname(fileURLToPath(import.meta.url));
   let directory;
@@ -199,6 +202,11 @@ async function main() {
     ...usageTestTiming(),
   });
   const languagePreference = await openLanguagePreference(stateDirectory(), { system: preferredSystemLanguage() });
+  // Before the page opens: without access to /dev/uinput no phone can press anything here.
+  if (process.platform === "linux" && isSea && !process.argv.includes("--headless")) {
+    const access = await askForLinuxSetup({ directory: stateDirectory() });
+    if (access !== "ready") console.log("Phones can connect, but not press anything yet: this account needs access to /dev/uinput. The page shows how.");
+  }
   const service = createCompanion({
     usage,
     onJoinRequests: createJoinAttention(line => { if (process.argv.includes("--json")) process.stdout.write(line); }),
